@@ -185,6 +185,10 @@
     <input type="checkbox" id="vol-disc-cb" onchange="volumeDiscountActive=this.checked;update()" style="width:15px;height:15px;cursor:pointer;accent-color:var(--sage);flex-shrink:0;">
     <label id="lbl-vol-disc" for="vol-disc-cb" style="margin:0;cursor:pointer;font-size:12px;font-weight:500;color:var(--muted);">Remise volume livraison</label>
   </div>
+  <div id="bf-wrap" style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+    <input type="checkbox" id="bf-cb" onchange="blackFridayActive=this.checked;update()" style="width:15px;height:15px;cursor:pointer;accent-color:#E25C00;flex-shrink:0;">
+    <label for="bf-cb" style="margin:0;cursor:pointer;font-size:12px;font-weight:600;color:#E25C00;">🖤 Black Friday Deal −1 300 €</label>
+  </div>
 
   <div class="sec" id="sec-payment">Mode de paiement</div>
   <select class="delivery-select" id="global-payment" onchange="paymentMode=this.value;update()" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--ink);background:var(--white);outline:none;cursor:pointer;transition:border-color .15s,box-shadow .15s;">
@@ -309,6 +313,8 @@ const DELIVERY_LABEL={fr:'Délai de livraison',de:'Lieferzeit',en:'Delivery time
 const VOLUME_DISC_SOLO=[0,196,392,588,884,1184,1484,1784,2084,2384];
 const VOLUME_DISC_Q4DW=[0,427,854,1281,1806,2331,2856,3381,3906,4431];
 const VOL_DISC_LABEL={fr:'Remise volume livraison',de:'Mengenrabatt Lieferung',en:'Volume delivery discount',nl:'Volumekorting levering',it:'Sconto volume consegna',es:'Descuento volumen envío',ch:'Remise volume livraison',chde:'Mengenrabatt Lieferung'};
+const BF_DISCOUNT=1300;
+const BF_DEAL_LABEL={fr:'🖤 Black Friday Deal',de:'🖤 Black Friday Deal',en:'🖤 Black Friday Deal',nl:'🖤 Black Friday Deal',it:'🖤 Black Friday Deal',es:'🖤 Black Friday Deal',ch:'🖤 Black Friday Deal',chde:'🖤 Black Friday Deal'};
 
 function getDefaultDelivery(key){const o=DELIVERY_OPTIONS[lang]||[];return key==='SOLO'?o[1]||o[0]:o[2]||o[1]||o[0];}
 
@@ -392,7 +398,7 @@ const PAYMENT_OPTIONS={
   ]
 };
 // ── STATE ──────────────────────────────────────────────────
-let lang='fr', lines=[], modalSel=null, paymentMode='prepay', volumeDiscountActive=false;
+let lang='fr', lines=[], modalSel=null, paymentMode='prepay', volumeDiscountActive=false, blackFridayActive=false;
 const today=new Date();
 document.getElementById('quoteDate').value=today.toLocaleDateString('fr-FR');
 
@@ -416,6 +422,8 @@ function applyUI(){
   if(lblVol)lblVol.textContent=VOL_DISC_LABEL[lang]||VOL_DISC_LABEL['en'];
   const volWrap=document.getElementById('vol-disc-wrap');
   if(volWrap)volWrap.style.display=(lang==='ch'||lang==='chde')?'none':'flex';
+  const bfWrap=document.getElementById('bf-wrap');
+  if(bfWrap)bfWrap.style.display=(lang==='ch'||lang==='chde')?'none':'flex';
   const paysel=document.getElementById('global-payment');
   if(paysel){const popts=PAYMENT_OPTIONS[lang]||PAYMENT_OPTIONS['en'];paysel.innerHTML=popts.map(o=>`<option value="${o.id}" ${o.id===paymentMode?'selected':''}>${o.label}</option>`).join('');}
   const sel=document.getElementById('global-delivery');
@@ -603,6 +611,11 @@ function computeAll(){
         rows.push({name:opt.label,unitPrice:optPrice,qty:oqty,total:t,type:'opt',locked:opt.locked});
       }
     });
+    // Black Friday: −1300 € sur ligne QUATTRO si bancs + coussins présents
+    if(blackFridayActive&&!isCH&&line.productKey==='QUATTRO'&&line.opts.has('benches')&&line.opts.has('cushions')){
+      grandHT=round2(grandHT-BF_DISCOUNT);
+      rows.push({name:BF_DEAL_LABEL[lang]||'🖤 Black Friday Deal',saving:BF_DISCOUNT,type:'bf-disc'});
+    }
     if(prod.importFee)groups_importFees.push({fee:prod.importFee,prod});
     groups.push({lineIdx:idx,prod,rows,disc});
   });
@@ -622,6 +635,11 @@ function makeRef(){const co=document.getElementById('company').value.trim(),seed
 
 function update(){
   const u=UI[lang],co=document.getElementById('company').value.trim(),contact=document.getElementById('contact').value.trim(),date=document.getElementById('quoteDate').value.trim(),note=document.getElementById('customNote').value.trim(),container=document.getElementById('quote-doc');
+  // BF checkbox eligibility (always checked, even before early return)
+  const bfEligible=(lang!=='ch'&&lang!=='chde')&&lines.some(l=>l.productKey==='QUATTRO'&&l.opts.has('benches')&&l.opts.has('cushions'));
+  const bfCb=document.getElementById('bf-cb');
+  const bfWrapEl=document.getElementById('bf-wrap');
+  if(bfCb){bfCb.disabled=!bfEligible;if(bfWrapEl)bfWrapEl.style.opacity=bfEligible?'1':'0.4';if(!bfEligible&&blackFridayActive){blackFridayActive=false;bfCb.checked=false;}}
   if(!co||!lines.length){container.innerHTML=`<div class="empty"><div class="empty-icon">📄</div><h3>${u.emptyH3}</h3><p>${u.emptyP}</p></div>`;return;}
   const _payOpts=PAYMENT_OPTIONS[lang]||PAYMENT_OPTIONS['en'];
   const _foundPay=_payOpts.find(o=>o.id===paymentMode);
@@ -637,6 +655,8 @@ function update(){
         tableHtml+=`<tr><td><div class="item-name">${row.name}</div><div class="item-desc">${row.desc}</div>${tagH}</td><td class="mono">${fmtI(row.listPrice)}${dH}</td><td class="mono">${row.qty}</td><td class="mono"><strong>${fmtN(row.total)}</strong></td></tr>`;
       }else if(row.type==='vol-disc'){
         tableHtml+=`<tr style="background:#EEF7F3;"><td colspan="3"><div class="item-name" style="color:#4E6B62;font-style:italic;">${row.name}</div></td><td class="mono" style="color:#4E6B62;font-weight:700;">−${fmtN(row.saving)}</td></tr>`;
+      }else if(row.type==='bf-disc'){
+        tableHtml+=`<tr style="background:#1C1C1C;"><td colspan="3"><div class="item-name" style="color:#F5A623;font-weight:700;letter-spacing:.04em;">${row.name}</div></td><td class="mono" style="color:#F5A623;font-weight:700;">−${fmtN(row.saving)}</td></tr>`;
       }else if(row.type==='import'){
         tableHtml+=`<tr style="background:#FFF8ED;"><td><div class="item-name" style="color:#C8870A;">${row.name}</div></td><td class="mono" style="color:#C8870A;">${fmtI(row.unitPrice)}</td><td class="mono" style="color:#C8870A;">${row.qty}</td><td class="mono" style="color:#C8870A;font-weight:600;">${fmtN(row.total)}</td></tr>`;
       }else{

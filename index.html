@@ -613,8 +613,9 @@ function computeAll(){
     });
     // Black Friday: −1300 € sur ligne QUATTRO si bancs + coussins présents
     if(blackFridayActive&&!isCH&&line.productKey==='QUATTRO'&&line.opts.has('benches')&&line.opts.has('cushions')){
-      grandHT=round2(grandHT-BF_DISCOUNT);
-      rows.push({name:BF_DEAL_LABEL[lang]||'🖤 Black Friday Deal',saving:BF_DISCOUNT,type:'bf-disc'});
+      const bfSaving=round2(BF_DISCOUNT*line.qty);
+      grandHT=round2(grandHT-bfSaving);
+      rows.push({name:BF_DEAL_LABEL[lang]||'🖤 Black Friday Deal',saving:bfSaving,type:'bf-disc'});
     }
     if(prod.importFee)groups_importFees.push({fee:prod.importFee,prod});
     groups.push({lineIdx:idx,prod,rows,disc});

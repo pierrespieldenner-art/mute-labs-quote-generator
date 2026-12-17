@@ -127,12 +127,14 @@
   .btn-pdf{margin-top:7px;width:100%;padding:9px;background:var(--white);color:#C0392B;border:1.5px solid #E8B4B0;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;}
   .btn-pdf:hover{background:#FDF2F1;border-color:#C0392B;}
   @media print {
-    @page { margin: 10mm 10mm 10mm 10mm; size: A4; }
+    /* Marge 0 : le navigateur n'a plus de zone pour imprimer URL, date, titre ou n° de page, même si "En-têtes et pieds de page" est coché */
+    @page { margin: 0; size: A4; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
     .sidebar, .preview-label { display: none !important; }
     .app { display: block !important; }
     .preview { padding: 0 !important; display: block !important; }
-    .quote-doc { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; min-height: calc(297mm - 20mm); display: flex !important; flex-direction: column !important; }
+    .quote-doc { box-shadow: none !important; border: none !important; width: 100% !important; max-width: 100% !important; min-height: 296mm; box-sizing: border-box !important; padding: 10mm !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; display: flex !important; flex-direction: column !important; }
     .doc-body { flex: 1 !important; }
     .doc-header { background: #7C9A8E !important; -webkit-print-color-adjust: exact !important; }
     .doc-footer { background: #7C9A8E !important; -webkit-print-color-adjust: exact !important; margin-top: auto !important; }
